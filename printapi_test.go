@@ -14,6 +14,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -140,6 +141,9 @@ func TestPrintStory(t *testing.T) {
 		send(t, r, "ann", admin+"/"+o.Code+"/proof", nil, picture(9, 9), 403, nil)
 		send(t, r, "boss", admin+"/"+o.Code+"/proof", nil, picture(9, 9), 200, &o)
 		first := o.ProofID
+		if ids, err := m.Files(t.Context()); err != nil || len(ids) != 2 || !slices.Contains(ids, first) {
+			t.Error(ids, err)
+		}
 		say := func(proof string, yes bool, status int) {
 			t.Helper()
 			call(t, r, "", "POST", path+"/answer", fmt.Sprintf(`%s,"proof":%q,"price":%d,"yes":%t,"text":"bigger name"}`, who, proof, o.Price, yes), status, nil)

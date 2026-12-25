@@ -68,7 +68,7 @@ jobs.Every("clean print files", 24*time.Hour, func(ctx context.Context) error {
 - `Price(job Job) (Price, error)`, `Open(ctx, Order, seenPrice, file io.Reader, fileName) (Order, error)`
 - `Order(ctx, code)`, `Orders(ctx, status, search, page)`, `Track(ctx, code, phone)`
 - `SetFile(ctx, code, file, name)`, `SetProof(ctx, code, file)`, `Reply(ctx, code, proof, price, yes, text)`
-- `Change(ctx, code, func(o *Order) error) (Order, error)`, `Clean(ctx, age) (int, error)`
+- `Change(ctx, code, func(o *Order) error) (Order, error)`, `Clean(ctx, age) (int, error)`, `Files(ctx) ([]string, error)`
 - `printapi.DefaultProducts()`, `printapi.Steps()`, `printapi.Poppler`
 
 ## Endpoints

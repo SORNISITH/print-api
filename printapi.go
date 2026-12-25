@@ -442,6 +442,20 @@ func (m *Module) Reply(ctx context.Context, code, proof string, price int64, yes
 	})
 }
 
+// Files [Public]: returns the IDs of all files in the Store, for a backup.
+func (m *Module) Files(ctx context.Context) ([]string, error) {
+	orders, err := m.orders.Find(ctx, "WHERE file_id <> '' OR proof_id <> ''")
+	var ids []string
+	for _, o := range orders {
+		for _, id := range []string{o.FileID, o.ProofID} {
+			if id != "" {
+				ids = append(ids, id)
+			}
+		}
+	}
+	return ids, err
+}
+
 // Clean [Public]: deletes the files of finished orders after this time, they can be private.
 func (m *Module) Clean(ctx context.Context, age time.Duration) (int, error) {
 	old, err := m.orders.Find(ctx, "WHERE (status = ? OR status = ?) AND updated_at < ? AND (file_id <> '' OR proof_id <> '')", Done, Cancelled, time.Now().Add(-age).UnixMilli())
