@@ -69,6 +69,13 @@ type Order struct {
 	ShopNote  string `json:"shop_note,omitempty" db:"shop_note,size=2000"` // only for the shop
 	CreatedAt int64  `json:"created_at" db:"created_at,index"`
 	UpdatedAt int64  `json:"updated_at" db:"updated_at,index"`
+	Links     []Link `json:"links,omitempty"` // from Config.Links, only for the customer
+}
+
+// Link [Public]: a button for the customer, "Pay $12.50" or "News on Telegram".
+type Link struct {
+	Text string `json:"text"`
+	URL  string `json:"url"`
 }
 
 // Frontend [Interface]: mounts the pages.
@@ -78,26 +85,27 @@ type Frontend interface {
 
 // Config [Public]: settings and dependencies.
 type Config struct {
-	Router      gin.IRouter                            // r, or nil -> no routes
-	DB          *sql.DB                                // required
-	Dialect     string                                 // "sqlite" (default) | "postgres" | "mysql"
-	Table       string                                 // "nz_print_orders" (default)
-	Prefix      string                                 // "/api/print" (default)
-	Products    []Product                              // printapi.DefaultProducts() (default), example prices
-	Currency    string                                 // "USD" (default), prices in cents; "KHR" in riel
-	RushPercent int64                                  // 50 (default) is added for an urgent order, -1 -> no urgent orders
-	RushDays    int                                    // 1 (default)
-	Store       fileapi.Store                          // fileapi.Disk{Dir: "./uploads/print"} (default) | fileapi.S3FromEnv()
-	MaxSize     int64                                  // 50 << 20 (default), bytes of one file
-	Pages       PageReader                             // printapi.Poppler (default), reads the page sizes of a PDF
-	TimeZone    *time.Location                         // time.Local (default), for the day it is ready
-	Check       func(order *Order) error               // own rules, the error is shown to the customer
-	OnChange    func(ctx context.Context, order Order) // tell the customer: SMS, Telegram; runs after a new order, step, price or answer
-	Limit       gin.HandlerFunc                        // guardapi.Limit(20, 20) (default), for each visitor
-	UploadLimit gin.HandlerFunc                        // guardapi.Limit(2, 6) (default), orders and files of each visitor
-	Admin       gin.HandlerFunc                        // perms.Require("print", "manage"); nil -> no admin routes
-	UI          Frontend                               // printui.New(printui.Config{}), or nil -> no pages
-	Logger      *slog.Logger                           // slog.Default() (default)
+	Router      gin.IRouter                                   // r, or nil -> no routes
+	DB          *sql.DB                                       // required
+	Dialect     string                                        // "sqlite" (default) | "postgres" | "mysql"
+	Table       string                                        // "nz_print_orders" (default)
+	Prefix      string                                        // "/api/print" (default)
+	Products    []Product                                     // printapi.DefaultProducts() (default), example prices
+	Currency    string                                        // "USD" (default), prices in cents; "KHR" in riel
+	RushPercent int64                                         // 50 (default) is added for an urgent order, -1 -> no urgent orders
+	RushDays    int                                           // 1 (default)
+	Store       fileapi.Store                                 // fileapi.Disk{Dir: "./uploads/print"} (default) | fileapi.S3FromEnv()
+	MaxSize     int64                                         // 50 << 20 (default), bytes of one file
+	Pages       PageReader                                    // printapi.Poppler (default), reads the page sizes of a PDF
+	TimeZone    *time.Location                                // time.Local (default), for the day it is ready
+	Check       func(order *Order) error                      // own rules, the error is shown to the customer
+	OnChange    func(ctx context.Context, order Order)        // tell the customer: SMS, Telegram; runs after a new order, step, price or answer
+	Links       func(ctx context.Context, order Order) []Link // buttons on the page of the customer: pay, Telegram
+	Limit       gin.HandlerFunc                               // guardapi.Limit(20, 20) (default), for each visitor
+	UploadLimit gin.HandlerFunc                               // guardapi.Limit(2, 6) (default), orders and files of each visitor
+	Admin       gin.HandlerFunc                               // perms.Require("print", "manage"); nil -> no admin routes
+	UI          Frontend                                      // printui.New(printui.Config{}), or nil -> no pages
+	Logger      *slog.Logger                                  // slog.Default() (default)
 }
 
 // Module [Public]: takes print orders.

@@ -50,9 +50,12 @@ func (m *Module) answer(c *gin.Context, value any, err error) {
 	}
 }
 
-// forCustomer [Private]: hides the note of the shop.
-func forCustomer(o Order) Order {
+// forCustomer [Private]: hides the note of the shop and adds the buttons.
+func (m *Module) forCustomer(c *gin.Context, o Order, err error) Order {
 	o.ShopNote = ""
+	if err == nil && m.config.Links != nil {
+		o.Links = m.config.Links(c.Request.Context(), o)
+	}
 	return o
 }
 
@@ -86,7 +89,7 @@ func (m *Module) upload(c *gin.Context, use func(file io.Reader, name string) (O
 	}
 	o, err := use(file, name)
 	if c.Param("code") == "" {
-		o = forCustomer(o)
+		o = m.forCustomer(c, o, err)
 	}
 	m.answer(c, o, err)
 }
@@ -151,7 +154,7 @@ func (m *Module) handleTrack(c *gin.Context) {
 	var in struct{ Code, Phone string }
 	if body(c, &in) {
 		o, err := m.Track(c.Request.Context(), in.Code, in.Phone)
-		m.answer(c, forCustomer(o), err)
+		m.answer(c, m.forCustomer(c, o, err), err)
 	}
 }
 
@@ -183,7 +186,7 @@ func (m *Module) handleReply(c *gin.Context) {
 	if err == nil {
 		o, err = m.Reply(c.Request.Context(), o.Code, in.Proof, in.Price, in.Yes, in.Text)
 	}
-	m.answer(c, forCustomer(o), err)
+	m.answer(c, m.forCustomer(c, o, err), err)
 }
 
 // handleOrders [Route]: GET /api/print/admin/orders?status=&q=&page=1

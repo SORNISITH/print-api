@@ -35,6 +35,7 @@ sudo apt install poppler-utils # reads the size of PDF pages
 | `TimeZone` | `*time.Location` | `time.Local` |
 | `Check` | `func(order *Order) error` | none; the error is shown to the customer |
 | `OnChange` | `func(ctx, order Order)` | none; send an SMS or a Telegram message |
+| `Links` | `func(ctx, order Order) []Link` | none; buttons for the customer: pay, Telegram |
 | `Limit` | `gin.HandlerFunc` | `guardapi.Limit(20, 20)` |
 | `UploadLimit` | `gin.HandlerFunc` | `guardapi.Limit(2, 6)`, orders and files |
 | `Admin` | `gin.HandlerFunc` | none = no admin routes |
