@@ -9,7 +9,6 @@ package printapi
 
 import (
 	"context"
-	"crypto/rand"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -23,6 +22,7 @@ import (
 	dbtable "github.com/SORNISITH/db-table"
 	fileapi "github.com/SORNISITH/file-api"
 	guardapi "github.com/SORNISITH/guard-api"
+	"github.com/SORNISITH/kit"
 	"github.com/gin-gonic/gin"
 )
 
@@ -204,17 +204,6 @@ func (m *Module) Init() error {
 	return nil
 }
 
-// newCode [Private]: returns a code that is easy to read, "K7QF-29XM".
-func newCode() string {
-	const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // 32, without I O 0 1
-	random := make([]byte, 8)
-	_, _ = rand.Read(random)
-	for i := range random {
-		random[i] = letters[random[i]%32]
-	}
-	return string(random[:4]) + "-" + string(random[4:])
-}
-
 // digits [Private]: keeps the numbers of a phone without the country, "+855 12 345" and "012 345" are the same.
 func digits(phone string) string {
 	only := strings.Map(func(r rune) rune {
@@ -231,12 +220,12 @@ func digits(phone string) string {
 
 // clean [Private]: removes spaces around the text and letters that databases refuse, and checks its length.
 func clean(name string, text *string, size int, required bool) error {
-	*text = strings.TrimSpace(strings.ReplaceAll(strings.ToValidUTF8(*text, ""), "\x00", ""))
+	var err error
+	if *text, err = kit.Text(*text, size); err != nil {
+		return bad("%s: %v", name, err)
+	}
 	if required && *text == "" {
 		return bad("%s is required", name)
-	}
-	if len([]rune(*text)) > size {
-		return bad("%s: %d characters at most", name, size)
 	}
 	return nil
 }
@@ -266,7 +255,7 @@ func (m *Module) Open(ctx context.Context, o Order, seen int64, file io.Reader, 
 	if err := checkTexts(&o); err != nil {
 		return o, err
 	}
-	o.Code, o.Status, o.Price, o.Due, o.Summary = newCode(), Checking, price.Total, price.Due, price.Summary
+	o.Code, o.Status, o.Price, o.Due, o.Summary = kit.Code(), Checking, price.Total, price.Due, price.Summary
 	o.CreatedAt = time.Now().UnixMilli()
 	o.UpdatedAt = o.CreatedAt
 	if m.config.Check != nil {

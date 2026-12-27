@@ -23,6 +23,7 @@ require (
 	github.com/SORNISITH/db-table v0.2.1
 	github.com/SORNISITH/file-api v0.6.1
 	github.com/SORNISITH/guard-api v0.3.1
+	github.com/SORNISITH/kit v0.2.0
 	github.com/SORNISITH/pdf-engine v0.4.0
 	github.com/gin-gonic/gin v1.12.0
 )
@@ -89,3 +90,5 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.64.0 // indirect
 )
+
+replace github.com/SORNISITH/kit => ../kit
