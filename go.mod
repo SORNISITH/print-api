@@ -2,22 +2,6 @@ module github.com/SORNISITH/print-api
 
 go 1.27.5
 
-replace github.com/SORNISITH/auth-api => ../auth-api
-
-replace github.com/SORNISITH/auth-ui => ../auth-ui
-
-replace github.com/SORNISITH/db-connector => ../db-connector
-
-replace github.com/SORNISITH/db-table => ../db-table
-
-replace github.com/SORNISITH/file-api => ../file-api
-
-replace github.com/SORNISITH/file-ui => ../file-ui
-
-replace github.com/SORNISITH/guard-api => ../guard-api
-
-replace github.com/SORNISITH/pdf-engine => ../pdf-engine
-
 require (
 	github.com/SORNISITH/db-connector v0.2.0
 	github.com/SORNISITH/db-table v0.2.1
@@ -90,5 +74,3 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.64.0 // indirect
 )
-
-replace github.com/SORNISITH/kit => ../kit
