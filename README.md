@@ -1,5 +1,7 @@
 # print-api: Orders for a print shop
 
+**[Example](https://sornisith.github.io/example/print-api)**
+
 Customers choose a product, see the price, send a file and say yes to the preview before you print. It checks if the file is big enough and has the right size. Works with SQLite, PostgreSQL and MySQL.
 
 ## Configuration
