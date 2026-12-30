@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>print-api example</title>
+<style>
+body{margin:0;padding:1rem;font:16px/1.5 var(--nz-font,system-ui,sans-serif);background:var(--nz-bg,#f2f2f2);color:var(--nz-text,#222)}
+main{max-width:52rem;margin:auto;display:grid;gap:1rem}
+.bar{display:flex;justify-content:flex-end}
+.card{background:var(--nz-panel,#fff);border:var(--nz-border,1px solid #ccc);border-radius:var(--nz-round,0);padding:1rem;box-shadow:var(--nz-shadow,none)}
+button,input,select{font:inherit;padding:.4rem .6rem;margin:.15rem;border:1px solid var(--nz-line,#ccc);background:var(--nz-panel,#fff);color:var(--nz-text,#222);border-radius:var(--nz-round,0)}
+button{background:var(--nz-primary,#1f5fa8);color:var(--nz-on-primary,#fff);border-color:var(--nz-primary,#1f5fa8);cursor:pointer}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+label{margin-right:.6rem}
+</style>
+</head>
+<body>
+<main>
+<div class="bar">
+  <label>Theme <select onchange="location='/?theme='+this.value"><option value="">Default</option>{{range .Themes}}<option value="{{.Name}}" {{if eq .Name $.Theme.Name}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+</div>
+<h1>print-api</h1>
+<p>Choose a product, see the price, and place a print order. A seeded order can be tracked below.</p>
+<div class="card">
+  <h2>New order</h2>
+  <p><label>Product <select id="product"></select></label> <label>Quantity <input id="quantity" type="number" value="200" min="1" style="width:6rem"></label></p>
+  <p><label>Width mm <input id="w" type="number" value="90" style="width:5rem"></label> <label>Height mm <input id="h" type="number" value="54" style="width:5rem"></label> <label><input id="rush" type="checkbox"> Urgent</label></p>
+  <div id="options"></div>
+  <p><label>Name <input id="name" value="Ann"></label> <label>Phone <input id="phone" value="012 345 678"></label></p>
+  <p><label>Address <input id="address" placeholder="Empty = pick up at shop"></label></p>
+  <p><label>Note <input id="note"></label></p>
+  <p><label>File (optional) <input id="file" type="file"></label></p>
+  <p><button type="button" onclick="quote()">Get price</button> <button type="button" onclick="order()">Place order</button></p>
+  <pre id="price" class="muted">Press Get price.</pre>
+</div>
+<div class="card">
+  <h2>Track an order</h2>
+  <p><label>Code <input id="code" value="{{.Code}}" size="14"></label> <label>Phone <input id="track-phone" value="{{.Phone}}"></label> <button type="button" onclick="track()">Track</button></p>
+  <pre id="out"></pre>
+</div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id)
+let products = [], current = null, lastPrice = null
+async function load() {
+  const info = await (await fetch('/api/print/products')).json()
+  products = info.products
+  $('product').replaceChildren(...products.map((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; return o }))
+  choose()
+}
+function choose() {
+  current = products.find((p) => p.id == $('product').value)
+  if (!current) return
+  const s = current.sizes[0]
+  $('w').value = s.w
+  $('h').value = s.h
+  $('quantity').value = (current.amounts && current.amounts[0]) || 1
+  $('options').replaceChildren(...current.options.map((o) => {
+    const label = document.createElement('label')
+    const select = document.createElement('select')
+    select.id = 'opt-' + o.id
+    select.replaceChildren(...o.choices.map((c) => { const opt = document.createElement('option'); opt.value = c.id; opt.textContent = c.name; return opt }))
+    label.append(o.name + ' ', select)
+    return label
+  }))
+  $('file').accept = '.pdf,.jpg,.jpeg,.png'
+  quoted()
+}
+function job() {
+  const choices = current.options.map((o) => o.id + '=' + $('opt-' + o.id).value).join(' ')
+  return { product: current.id, w: Number($('w').value), h: Number($('h').value), quantity: Number($('quantity').value), pages: current.unit == 'page' ? 1 : 0, choices, rush: $('rush').checked }
+}
+function quoted() { lastPrice = null; $('price').textContent = 'Press Get price.' }
+async function quote() {
+  const res = await fetch('/api/print/price', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(job()) })
+  const data = await res.json()
+  if (res.ok) { lastPrice = data; $('price').textContent = res.status + ' ' + JSON.stringify(data, null, 2) }
+  else { lastPrice = null; $('price').textContent = res.status + ' ' + JSON.stringify(data, null, 2) }
+}
+async function order() {
+  if (!lastPrice) { $('price').textContent = 'Get the price first.'; return }
+  const form = new FormData()
+  form.append('order', JSON.stringify({ ...job(), price: lastPrice.total, name: $('name').value, phone: $('phone').value, address: $('address').value, note: $('note').value }))
+  if ($('file').files[0]) form.append('file', $('file').files[0])
+  const res = await fetch('/api/print/orders', { method: 'POST', body: form })
+  const data = await res.json()
+  $('price').textContent = res.status + ' ' + JSON.stringify(data, null, 2)
+  if (res.ok) { $('code').value = data.code; $('track-phone').value = data.phone }
+}
+async function track() {
+  const res = await fetch('/api/print/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: $('code').value, phone: $('track-phone').value }) })
+  $('out').textContent = res.status + '\n' + JSON.stringify(await res.json(), null, 2)
+}
+$('product').onchange = choose
+for (const id of ['w', 'h', 'quantity', 'rush']) $(id).addEventListener('input', quoted)
+load().then(quote).then(track)
+</script>
+</body>
+</html>
